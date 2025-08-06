@@ -1,0 +1,224 @@
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using System;
+using System.Collections.Generic;
+using Hospital.API.Models;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using System.Threading.Tasks;
+using Hospital.API.Data;
+using Hospital.API.Services;
+
+
+
+namespace Hospital.API.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class AuthController : ControllerBase
+    {
+        private readonly UserManager<IdentityUser> _userManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly IConfiguration _configuration;
+        private readonly ApplicationDbContext _context;
+        private readonly IEmailService _emailService;
+
+        public AuthController(
+            UserManager<IdentityUser> userManager,
+            RoleManager<IdentityRole> roleManager,
+            IConfiguration configuration,
+            ApplicationDbContext context,
+            IEmailService emailService)
+
+        {
+            _userManager = userManager;
+            _roleManager = roleManager;
+            _configuration = configuration;
+            _context = context;
+            _emailService = emailService;
+
+        }
+
+
+        [HttpPost("register-patient")]
+        public async Task<IActionResult> Register([FromBody] RegisterPatientModel model)
+        {
+            var userExists = await _userManager.FindByEmailAsync(model.Email);
+            if (userExists != null)
+                return StatusCode(400, "User already exists!");
+
+            var user = new IdentityUser
+            {
+                Email = model.Email,
+                UserName = model.Email
+            };
+
+            var result = await _userManager.CreateAsync(user, model.Password);
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            if (!await _roleManager.RoleExistsAsync("Patient"))
+                await _roleManager.CreateAsync(new IdentityRole("Patient"));
+
+            await _userManager.AddToRoleAsync(user, "Patient");
+
+            // ✅ Cria o Patient no banco com o UserId vinculado
+            var patient = new Patient
+            {
+                FullName = model.FullName,
+                UserId = user.Id
+            };
+
+            _context.Patients.Add(patient);
+            await _context.SaveChangesAsync();
+            await _emailService.SendEmailAsync(
+                model.Email,
+                "Bem-vindo ao Hospital System",
+                $"Olá {model.FullName},\n\nSeu cadastro como paciente foi realizado com sucesso!\n\nAgora você pode agendar suas consultas pela plataforma."
+            );
+
+
+            return Ok("Patient user created!");
+        }
+
+        [HttpPost("register-admin")]
+        public async Task<IActionResult> RegisterAdmin([FromBody] RegisterModel model)
+        {
+            var userExists = await _userManager.FindByEmailAsync(model.Email);
+            if (userExists != null)
+                return StatusCode(400, "Admin already exists!");
+
+            IdentityUser user = new()
+            {
+                Email = model.Email,
+                UserName = model.Email
+            };
+
+            var result = await _userManager.CreateAsync(user, model.Password);
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            if (!await _roleManager.RoleExistsAsync("Admin"))
+                await _roleManager.CreateAsync(new IdentityRole("Admin"));
+
+            await _userManager.AddToRoleAsync(user, "Admin");
+
+            await _emailService.SendEmailAsync(
+                model.Email,
+                "Cadastro de Administrador",
+                $"Olá,\n\nSeu usuário administrador foi criado com sucesso no sistema Hospital System.\n\nAgora você pode gerenciar médicos, pacientes e agendamentos."
+            );
+
+
+            return Ok("Admin user created!");
+        }
+
+        [HttpPost("register-doctor")]
+        public async Task<IActionResult> RegisterDoctor([FromBody] RegisterDoctorModel model)
+        {
+            // Verifica se já existe um usuário com este e-mail
+            var existingUser = await _userManager.FindByEmailAsync(model.Email);
+            if (existingUser != null)
+                return BadRequest("E-mail já registrado.");
+
+            // Cria usuário
+            var user = new IdentityUser
+            {
+                UserName = model.Username,
+                Email = model.Email
+            };
+
+            var result = await _userManager.CreateAsync(user, model.Password);
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            // Adiciona role Doctor
+            await _userManager.AddToRoleAsync(user, "Doctor");
+
+            // Cria entrada na tabela Doctor
+            var doctor = new Doctor
+            {
+                FullName = model.FullName,
+                Specialty = model.Specialty,
+                UserId = user.Id
+            };
+
+            _context.Doctors.Add(doctor);
+            await _context.SaveChangesAsync();
+
+            await _emailService.SendEmailAsync(
+                model.Email,
+                "Cadastro como Médico",
+                $"Olá Dr(a). {model.FullName},\n\nSeu cadastro como médico foi concluído com sucesso no sistema Hospital System.\n\nVocê já pode acessar sua agenda de consultas."
+            );
+
+
+            return Ok("Médico registrado com sucesso.");
+        }
+
+        [HttpPost("login")]
+        public async Task<IActionResult> Login([FromBody] LoginModel model)
+        {
+            var user = await _userManager.FindByEmailAsync(model.Email);
+            if (user != null && await _userManager.CheckPasswordAsync(user, model.Password))
+            {
+                var userRoles = await _userManager.GetRolesAsync(user);
+
+                var authClaims = new List<Claim>
+                {
+                    new Claim(ClaimTypes.Name, user.UserName ?? string.Empty),
+                    new Claim(ClaimTypes.NameIdentifier, user.Id),
+                    new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                };
+
+                foreach (var role in userRoles)
+                {
+                    authClaims.Add(new Claim(ClaimTypes.Role, role));
+                }
+
+                var token = GenerateToken(authClaims);
+
+                return Ok(new
+                {
+                    token = new JwtSecurityTokenHandler().WriteToken(token),
+                    expiration = token.ValidTo,
+                    role = userRoles.FirstOrDefault()
+                });
+            }
+
+            return Unauthorized("Invalid credentials");
+        }
+
+       
+
+        private JwtSecurityToken GenerateToken(List<Claim> claims)
+        {
+            var jwtKey = _configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key not configured");
+            var authSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
+
+            return new JwtSecurityToken(
+                issuer: _configuration["Jwt:Issuer"],
+                audience: _configuration["Jwt:Audience"],
+                expires: DateTime.Now.AddHours(3),
+                claims: claims,
+                signingCredentials: new SigningCredentials(authSigningKey, SecurityAlgorithms.HmacSha256)
+            );
+        }
+    }
+
+    // Models auxiliares
+    public class RegisterModel
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+
+    public class LoginModel
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+}
