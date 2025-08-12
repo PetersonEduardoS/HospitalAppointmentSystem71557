@@ -1,32 +1,34 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Hospital.API.Data;
+using Hospital.API.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using System;
 using System.Text;
-using Hospital.API.Data;
-using Hospital.API.Services;
+using System.Threading.Tasks;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 💾 Banco de Dados
+// Banco de Dados
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite("Data Source=hospital.db"));
 
-// 🔐 Identity
+// Identity
 builder.Services.AddIdentity<IdentityUser, IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-// 📧 Email Service
+// Email Service
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
-builder.Services.AddScoped<IEmailService, EmailService>(); // ✅ Alterado para Scoped
+builder.Services.AddScoped<IEmailService, EmailService>();
 
-// 🔑 JWT
+// JWT
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var key = Encoding.UTF8.GetBytes(jwtSettings["Key"] ?? throw new InvalidOperationException("JWT Key not configured"));
 
-// ✅ CORS
+// CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowLocalhostFrontend", policy =>
@@ -37,6 +39,7 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Autenticação JWT
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -64,6 +67,7 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
     });
 
+// Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -93,10 +97,12 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// 🔧 Seed
+// 🧪 Seed: cria roles, admin e pacientes fakes
 await CreateRolesAsync(app.Services);
+await CreateAdminUserAsync(app.Services);
 await DbSeeder.SeedPatientsAsync(app.Services);
 
+// Swagger (dev only)
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -117,7 +123,11 @@ app.MapGet("/secure", () => "Autenticado com sucesso!").RequireAuthorization();
 
 app.Run();
 
-// ✅ Criação automática das roles
+
+// -------------
+// Métodos Seed
+// -------------
+
 async Task CreateRolesAsync(IServiceProvider services)
 {
     using var scope = services.CreateScope();
@@ -130,5 +140,49 @@ async Task CreateRolesAsync(IServiceProvider services)
         {
             await roleManager.CreateAsync(new IdentityRole(role));
         }
+    }
+}
+
+async Task CreateAdminUserAsync(IServiceProvider services)
+{
+    using var scope = services.CreateScope();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+    var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+    var adminEmail = "admin@hospital.com";
+    var existingUser = await userManager.FindByEmailAsync(adminEmail);
+
+    if (existingUser == null)
+    {
+        var newAdmin = new IdentityUser
+        {
+            UserName = adminEmail,
+            Email = adminEmail,
+            EmailConfirmed = true
+        };
+
+        var result = await userManager.CreateAsync(newAdmin, "Admin123!");
+
+        if (result.Succeeded)
+        {
+            await userManager.AddToRoleAsync(newAdmin, "Admin");
+
+            // context.Users.Add(new Models.ApplicationUser
+            // {
+            //     FullName = "Administrador",
+            //     Role = "Admin",
+            //     UserName = adminEmail,
+            //     Email = adminEmail,
+            //     Id = newAdmin.Id
+            // });
+            // await context.SaveChangesAsync();
+
+        }
+    }
+    else
+    {
+        // Resetar senha caso já exista
+        var token = await userManager.GeneratePasswordResetTokenAsync(existingUser);
+        await userManager.ResetPasswordAsync(existingUser, token, "Admin123!");
     }
 }

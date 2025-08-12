@@ -9,7 +9,7 @@ const LoginPage = () => {
     const [error, setError] = useState('');
     const navigate = useNavigate();
 
-    const { setToken, setRole } = useAuthStore();
+    const { setToken, setRole, setUser } = useAuthStore();
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -23,10 +23,12 @@ const LoginPage = () => {
 
             console.log("Login response:", response.data);
 
-            const { token, role } = response.data;
+            const { token, role, patientId, doctorId } = response.data;
 
             setToken(token);
             setRole(role);
+            setUser({ patientId, doctorId });
+
 
             navigate('/dashboard');
         } catch (error) {

@@ -1,28 +1,48 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import Layout from '../components/Layout';
-import api from '../services/api';
+import axios from 'axios';
+import { useAuthStore } from '../store/authStore';
+import EditDoctorModal from '../components/EditDoctorModal';
 
 interface Doctor {
-    id: number;
+    id: string;
     fullName: string;
     specialty: string;
     email: string;
 }
 
-const FindDoctors = () => {
+const FindDoctors: React.FC = () => {
     const [doctors, setDoctors] = useState<Doctor[]>([]);
-    const [search, setSearch] = useState('');
-    const [specialty, setSpecialty] = useState('');
+    const [editingDoctor, setEditingDoctor] = useState<Doctor | null>(null);
+    const [loading, setLoading] = useState<boolean>(true);
+    const [error, setError] = useState<string | null>(null);
+
+    const { token, role } = useAuthStore();
 
     const fetchDoctors = async () => {
+
+        if (!token) {
+            setError("Login required.");
+            setLoading(false);
+            return;
+        }
+
         try {
-            const response = await api.get('/api/Doctors', {
-                params: { name: search, specialty: specialty },
+            setLoading(true);
+            const res = await axios.get('https://localhost:5010/api/Doctors', {
+                headers: { Authorization: `Bearer ${token}` },
             });
-            setDoctors(response.data);
-        } catch (error) {
-            console.error('Error fetching doctors:', error);
+            setDoctors(res.data);
+        } catch (err: any) {
+            console.error("Failed to fetch doctors:", err);
+            if (err.response?.status === 401) {
+                setError("Unauthorized. Please log in again.");
+            } else if (err.response?.status === 403) {
+                setError("Access denied. You are not allowed to view doctors.");
+            } else {
+                setError("Failed to load doctors.");
+            }
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -30,60 +50,89 @@ const FindDoctors = () => {
         fetchDoctors();
     }, []);
 
+    const handleDelete = async (id: string) => {
+        if (!window.confirm("Are you sure you want to delete this doctor?")) return;
+
+        try {
+            await axios.delete(`https://localhost:5010/api/Doctors/${id}`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            setDoctors(prev => prev.filter(doc => doc.id !== id));
+        } catch (err) {
+            console.error(err);
+            alert("Error deleting doctor.");
+        }
+    };
+
+    const handleEditClick = (doctor: Doctor) => {
+        setEditingDoctor(doctor);
+    };
+
+    const handleSave = async (updatedDoctor: Doctor) => {
+        try {
+            await axios.put(`https://localhost:5010/api/Doctors/${updatedDoctor.id}`, updatedDoctor, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+            fetchDoctors();
+            setEditingDoctor(null);
+        } catch (error) {
+            console.error(error);
+            alert("Erro ao atualizar o médico");
+        }
+    };
+
     return (
-        <Layout>
-            <div className="p-6">
-                <h2 className="text-2xl font-bold mb-4">Find Doctors</h2>
+        <div className="p-4">
+            <h2 className="text-2xl font-bold mb-4">Find Doctors</h2>
 
-                <div className="flex gap-4 mb-6">
-                    <input
-                        type="text"
-                        placeholder="Search by name"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="border p-2 rounded w-1/3"
-                    />
-                    <input
-                        type="text"
-                        placeholder="Search by specialty"
-                        value={specialty}
-                        onChange={(e) => setSpecialty(e.target.value)}
-                        className="border p-2 rounded w-1/3"
-                    />
-                    <button
-                        onClick={fetchDoctors}
-                        className="bg-blue-600 text-white px-4 py-2 rounded"
-                    >
-                        Search
-                    </button>
-                </div>
+            {loading && <p>Loading doctors...</p>}
+            {error && <p className="text-red-500">{error}</p>}
 
-                <ul>
-                    {doctors.length === 0 ? (
-                        <p>No doctors found.</p>
-                    ) : (
-                        doctors.map((doctor) => (
-                            <li
-                                key={doctor.id}
-                                className="mb-4 p-4 border rounded flex justify-between items-center"
-                            >
-                                <div>
-                                    <h3 className="text-xl font-semibold">{doctor.fullName}</h3>
-                                    <p>Specialty: {doctor.specialty}</p>
-                                    <p>Email: {doctor.email}</p>
-                                </div>
-                                <Link
-                                    to={`/book/${doctor.id}`}
-                                    className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
-                                >
-                                    Book
-                                </Link>
-                            </li>
-                        ))
-                    )}
-                </ul>
+            {!loading && doctors.length === 0 && (
+                <p className="text-gray-500">No doctors found.</p>
+            )}
+
+            <div className="space-y-4">
+                {doctors.map((doc) => (
+                    <div key={doc.id} className="border p-4 rounded shadow">
+                        <h3 className="text-lg font-semibold">{doc.fullName}</h3>
+                        <p>Specialty: {doc.specialty}</p>
+                        <p>Email: {doc.email}</p>
+                        <div className="mt-2 flex gap-2">
+                            <button className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700">
+                                Book
+                            </button>
+                            {role === 'Admin' && (
+                                <>
+                                    <button
+                                        onClick={() => handleEditClick(doc)}
+                                        className="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
+                                    >
+                                        Edit
+                                    </button>
+                                    <button
+                                        onClick={() => handleDelete(doc.id)}
+                                        className="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700"
+                                    >
+                                        Delete
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                ))}
             </div>
-        </Layout>
+
+            {editingDoctor && (
+                <EditDoctorModal
+                    doctor={editingDoctor}
+                    onClose={() => setEditingDoctor(null)}
+                    onSave={handleSave}
+                />
+            )}
+        </div>
     );
 };
 

@@ -10,7 +10,7 @@ namespace Hospital.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = "Doctor")] // Apenas doctors podem ver pacientes
+    [Authorize(Roles = "Doctor")]
     public class PatientsController : ControllerBase
     {
         private readonly ApplicationDbContext _context;

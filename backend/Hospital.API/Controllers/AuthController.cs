@@ -65,7 +65,7 @@ namespace Hospital.API.Controllers
 
             await _userManager.AddToRoleAsync(user, "Patient");
 
-            // ✅ Cria o Patient no banco com o UserId vinculado
+            //Cria o Patient no banco com o UserId vinculado
             var patient = new Patient
             {
                 FullName = model.FullName,
@@ -76,8 +76,8 @@ namespace Hospital.API.Controllers
             await _context.SaveChangesAsync();
             await _emailService.SendEmailAsync(
                 model.Email,
-                "Bem-vindo ao Hospital System",
-                $"Olá {model.FullName},\n\nSeu cadastro como paciente foi realizado com sucesso!\n\nAgora você pode agendar suas consultas pela plataforma."
+                "Welcome to Hospital System",
+                $"Hi {model.FullName},\n\nYour patient registration has been successfully completed!\n\nNow you can schedule your appointments through the platform."
             );
 
 
@@ -108,8 +108,8 @@ namespace Hospital.API.Controllers
 
             await _emailService.SendEmailAsync(
                 model.Email,
-                "Cadastro de Administrador",
-                $"Olá,\n\nSeu usuário administrador foi criado com sucesso no sistema Hospital System.\n\nAgora você pode gerenciar médicos, pacientes e agendamentos."
+                "Administrator Registration",
+                $"Hi,\n\nYour administrator user has been successfully created in the Hospital System.\n\nNow you can manage doctors, patients, and appointments."
             );
 
 
@@ -122,7 +122,7 @@ namespace Hospital.API.Controllers
             // Verifica se já existe um usuário com este e-mail
             var existingUser = await _userManager.FindByEmailAsync(model.Email);
             if (existingUser != null)
-                return BadRequest("E-mail já registrado.");
+                return BadRequest("Email already registered.");
 
             // Cria usuário
             var user = new IdentityUser
@@ -151,12 +151,12 @@ namespace Hospital.API.Controllers
 
             await _emailService.SendEmailAsync(
                 model.Email,
-                "Cadastro como Médico",
-                $"Olá Dr(a). {model.FullName},\n\nSeu cadastro como médico foi concluído com sucesso no sistema Hospital System.\n\nVocê já pode acessar sua agenda de consultas."
+                "Registration as a Doctor",
+                $"Hi Dr. {model.FullName},\n\nYour registration as a doctor has been successfully completed in the Hospital System.\n\nYou can now access your appointment schedule.."
             );
 
 
-            return Ok("Médico registrado com sucesso.");
+            return Ok("Doctor registered successfully.");
         }
 
         [HttpPost("login")]

@@ -9,9 +9,9 @@ namespace Hospital.API.Models
         [Key]
         public int Id { get; set; }
 
-        public DateTime Date { get; set; } 
+        public DateTime Date { get; set; }
 
-        public string Status { get; set; } = "Pending"; // Pending, Confirmed, Completed, Cancelled
+        public string Status { get; set; } = "Pending";
 
         public int DoctorId { get; set; }
         [ForeignKey("DoctorId")]
@@ -22,5 +22,6 @@ namespace Hospital.API.Models
         public Patient? Patient { get; set; }
 
         public Prescription? Prescription { get; set; }
+
     }
 }

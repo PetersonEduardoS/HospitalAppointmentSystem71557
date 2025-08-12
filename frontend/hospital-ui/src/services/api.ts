@@ -15,4 +15,11 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// 
+export const getPrescriptionsByPatient = async (patientId: number) => {
+    const response = await api.get(`/api/Prescriptions/patient/${patientId}`);
+    return response.data;
+};
+
+
 export default api;

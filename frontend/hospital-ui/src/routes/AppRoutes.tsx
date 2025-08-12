@@ -6,53 +6,56 @@ import RegisterPage from '../pages/RegisterPage';
 import BookAppointment from '../pages/BookAppointment';
 import ProtectedRoute from '../components/ProtectedRoute';
 import FindDoctors from '../pages/FindDoctors';
-import PatientsPage from '../pages/PatientsPage'; 
-
-
+import PatientsPage from '../pages/PatientsPage';
+import PrescriptionsPage from '../pages/PrescriptionsPage';
+import DoctorSchedule from '../pages/DoctorSchedule';
+import Layout from '../components/Layout';
+import ManageUsers from '../pages/ManageUsers';
+import ManageBookings from '../pages/ManageBookings';
 
 const AppRoutes = () => {
     return (
         <Router>
             <Routes>
+                {/* Public routes */}
                 <Route path="/" element={<LoginPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
 
+                {/* Protected routes with Layout */}
                 <Route
-                    path="/dashboard"
                     element={
                         <ProtectedRoute allowedRoles={['Patient', 'Doctor', 'Admin']}>
-                            <Dashboard />
+                            <Layout />
                         </ProtectedRoute>
                     }
-                />
+                >
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/book/:doctorId" element={<BookAppointment />} />
+                    <Route path="/doctors" element={<FindDoctors />} />
+                    <Route path="/prescriptions" element={<PrescriptionsPage />} />
+                    <Route path="/users" element={<ManageUsers />} />
+                    <Route path="/schedule" element={<DoctorSchedule />} />
 
-                <Route
-                    path="/book/:doctorId"
-                    element={
-                        <ProtectedRoute allowedRoles={['Patient']}>
-                            <BookAppointment />
-                        </ProtectedRoute>
-                    }
-                />
+                    {/* Shared route for doctors and admins */}
+                    <Route
+                        path="/patients"
+                        element={
+                            <ProtectedRoute allowedRoles={['Doctor', 'Admin']}>
+                                <PatientsPage />
+                            </ProtectedRoute>
+                        }
+                    />
 
-                <Route
-                    path="/doctors"
-                    element={
-                        <ProtectedRoute allowedRoles={['Patient']}>
-                            <FindDoctors />
-                        </ProtectedRoute>
-                    }
-                />
-
-                <Route
-                    path="/patients"
-                    element={
-                        <ProtectedRoute allowedRoles={['Doctor']}>
-                            <PatientsPage />
-                        </ProtectedRoute>
-                    }
-                />
+                    <Route
+                        path="/manage-bookings"
+                        element={
+                            <ProtectedRoute allowedRoles={['Admin', 'Doctor']}>
+                                <ManageBookings />
+                            </ProtectedRoute>
+                        }
+                    />
+                </Route>
             </Routes>
         </Router>
     );
