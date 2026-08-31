@@ -113,9 +113,9 @@ Completed
 •	Separate dashboards for Patients, Doctors, and Admins
 •	Doctor search and filtering
 •	Docker Compose setup (SQL Server, RabbitMQ)
+•	Unit tests (xUnit + Moq) covering appointment scheduling, cancellations, status updates, doctor management, and prescriptions
 Pending
 •	RabbitMQ integration for asynchronous notifications
-•	Unit tests (xUnit + Moq)
 •	Full prescription management by doctors
 •	Database schema diagram
 •	Demonstration video for assessment
@@ -130,4 +130,3 @@ Original Specification Requirements Met
 ________________________________________
 License
 This project is licensed under the MIT License.
-
