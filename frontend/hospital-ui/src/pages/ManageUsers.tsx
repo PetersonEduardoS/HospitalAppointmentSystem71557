@@ -76,7 +76,7 @@ const ManageUsers = () => {
                                 >
                                     Delete
                                 </button>
-                                {/* Futuramente adicionar botão de edição aqui */}
+                                {/* TODO: add an edit button here in the future */}
                             </td>
                         </tr>
                     ))}

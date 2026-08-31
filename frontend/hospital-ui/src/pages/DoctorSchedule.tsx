@@ -31,7 +31,7 @@ const DoctorSchedule = () => {
         try {
             await api.post('/api/Prescriptions', {
                 appointmentId: selectedAppointmentId,
-                text: prescriptionText, // ✅ CORREÇÃO AQUI
+                text: prescriptionText,
             });
 
             setPrescriptionText('');

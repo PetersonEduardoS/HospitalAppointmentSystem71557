@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using Hospital.API.Controllers;
 using Hospital.API.Data;
@@ -34,8 +34,8 @@ namespace Hospital.Tests
 			var controller = new AppointmentsController(context, mockUserManager.Object, mockEmailService.Object);
 			controller.MockAuthenticatedUser("p1");
 
-			var doctor = new Doctor { Id = 1, FullName = "Dr. Teste", Specialty = "Cardiologia", UserId = "d1" };
-			var patient = new Patient { Id = 1, FullName = "Paciente Teste", UserId = "p1" };
+			var doctor = new Doctor { Id = 1, FullName = "Dr. Test", Specialty = "Cardiology", UserId = "d1" };
+			var patient = new Patient { Id = 1, FullName = "Test Patient", UserId = "p1" };
 
 			context.Doctors.Add(doctor);
 			context.Patients.Add(patient);
@@ -80,15 +80,15 @@ namespace Hospital.Tests
 			var controller = new AppointmentsController(context, mockUserManager.Object, mockEmailService.Object);
 			controller.MockAuthenticatedUser("p1", "Patient");
 
-			// Adiciona usuários no contexto
+			// Add users to the context
 			var doctorUser = new IdentityUser { Id = "d1", Email = "dr@email.com" };
-			var patientUser = new IdentityUser { Id = "p1", Email = "paciente@email.com" };
+			var patientUser = new IdentityUser { Id = "p1", Email = "patient@email.com" };
 			context.Users.Add(doctorUser);
 			context.Users.Add(patientUser);
 
-			// Adiciona médico e paciente com referência ao usuário
+			// Add doctor and patient with a reference to the user
 			var doctor = new Doctor { Id = 1, FullName = "Dr. Email", UserId = "d1", User = doctorUser };
-			var patient = new Patient { Id = 1, FullName = "Paciente Email", UserId = "p1", User = patientUser };
+			var patient = new Patient { Id = 1, FullName = "Patient Email", UserId = "p1", User = patientUser };
 			context.Doctors.Add(doctor);
 			context.Patients.Add(patient);
 			await context.SaveChangesAsync();
@@ -109,13 +109,13 @@ namespace Hospital.Tests
 			mockEmailService.Verify(m => m.SendEmailAsync(
 				patientUser.Email,
 				It.IsAny<string>(),
-				It.Is<string>(body => body.Contains("Sua consulta"))
+				It.Is<string>(body => body.Contains("Your appointment"))
 			), Times.Once);
 
 			mockEmailService.Verify(m => m.SendEmailAsync(
 				doctorUser.Email,
 				It.IsAny<string>(),
-				It.Is<string>(body => body.Contains("Uma nova consulta"))
+				It.Is<string>(body => body.Contains("A new appointment"))
 			), Times.Once);
 		}
 

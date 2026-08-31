@@ -65,7 +65,7 @@ namespace Hospital.API.Controllers
 
             await _userManager.AddToRoleAsync(user, "Patient");
 
-            //Cria o Patient no banco com o UserId vinculado
+            // Create the Patient record in the database, linked to the UserId
             var patient = new Patient
             {
                 FullName = model.FullName,
@@ -119,12 +119,12 @@ namespace Hospital.API.Controllers
         [HttpPost("register-doctor")]
         public async Task<IActionResult> RegisterDoctor([FromBody] RegisterDoctorModel model)
         {
-            // Verifica se já existe um usuário com este e-mail
+            // Check whether a user with this email already exists
             var existingUser = await _userManager.FindByEmailAsync(model.Email);
             if (existingUser != null)
                 return BadRequest("Email already registered.");
 
-            // Cria usuário
+            // Create user
             var user = new IdentityUser
             {
                 UserName = model.Username,
@@ -135,10 +135,10 @@ namespace Hospital.API.Controllers
             if (!result.Succeeded)
                 return BadRequest(result.Errors);
 
-            // Adiciona role Doctor
+            // Add Doctor role
             await _userManager.AddToRoleAsync(user, "Doctor");
 
-            // Cria entrada na tabela Doctor
+            // Create the Doctor table entry
             var doctor = new Doctor
             {
                 FullName = model.FullName,
@@ -209,7 +209,7 @@ namespace Hospital.API.Controllers
         }
     }
 
-    // Models auxiliares
+    // Helper models
     public class RegisterModel
     {
         public string Email { get; set; } = string.Empty;

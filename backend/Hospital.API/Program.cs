@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Banco de Dados
+// Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite("Data Source=hospital.db"));
 
@@ -39,7 +39,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Autenticação JWT
+// JWT Authentication
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -97,7 +97,7 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// 🧪 Seed: cria roles, admin e pacientes fakes
+// 🧪 Seed: creates roles, admin, and fake patients
 await CreateRolesAsync(app.Services);
 await CreateAdminUserAsync(app.Services);
 await DbSeeder.SeedPatientsAsync(app.Services);
@@ -119,13 +119,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapGet("/secure", () => "Autenticado com sucesso!").RequireAuthorization();
+app.MapGet("/secure", () => "Authenticated successfully!").RequireAuthorization();
 
 app.Run();
 
 
 // -------------
-// Métodos Seed
+// Seed Methods
 // -------------
 
 async Task CreateRolesAsync(IServiceProvider services)
@@ -181,7 +181,7 @@ async Task CreateAdminUserAsync(IServiceProvider services)
     }
     else
     {
-        // Resetar senha caso já exista
+        // Reset the password if the admin already exists
         var token = await userManager.GeneratePasswordResetTokenAsync(existingUser);
         await userManager.ResetPasswordAsync(existingUser, token, "Admin123!");
     }

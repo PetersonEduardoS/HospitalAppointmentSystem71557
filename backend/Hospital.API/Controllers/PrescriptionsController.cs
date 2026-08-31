@@ -31,7 +31,7 @@ namespace Hospital.API.Controllers
         {
             var userEmail = User.Identity?.Name;
 
-            // Obter o médico logado
+            // Get the logged-in doctor
             var doctor = await _context.Doctors
                 .Include(d => d.User)
                 .FirstOrDefaultAsync(d => d.User.Email == userEmail);
@@ -39,7 +39,7 @@ namespace Hospital.API.Controllers
             if (doctor == null)
                 return Unauthorized("Doctor not found.");
 
-            // Obter o appointment correspondente
+            // Get the matching appointment
             var appointment = await _context.Appointments
                 .Include(a => a.Prescription)
                 .FirstOrDefaultAsync(a => a.Id == dto.AppointmentId && a.DoctorId == doctor.Id);
@@ -50,7 +50,7 @@ namespace Hospital.API.Controllers
             if (appointment.Prescription != null)
                 return BadRequest("A prescription already exists for this appointment.");
 
-            // Criar a prescrição
+            // Create the prescription
             var prescription = new Prescription
             {
                 AppointmentId = appointment.Id,

@@ -79,7 +79,7 @@ const FindDoctors: React.FC = () => {
             setEditingDoctor(null);
         } catch (error) {
             console.error(error);
-            alert("Erro ao atualizar o médico");
+            alert("Error updating doctor");
         }
     };
 

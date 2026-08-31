@@ -25,7 +25,7 @@ const PatientsPage = () => {
 
     return (
         <div className="min-h-screen bg-gray-100 p-8">
-            {/* 🔙 Botão de voltar ao dashboard */}
+            {/* 🔙 Back-to-dashboard button */}
             <div className="flex justify-end mb-4">
                 <button
                     onClick={() => navigate('/dashboard')}
