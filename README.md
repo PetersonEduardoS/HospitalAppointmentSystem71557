@@ -1,3 +1,5 @@
+[![.NET Tests](https://github.com/PetersonEduardoS/HospitalAppointmentSystem71557/actions/workflows/dotnet-tests.yml/badge.svg)](https://github.com/PetersonEduardoS/HospitalAppointmentSystem71557/actions/workflows/dotnet-tests.yml)
+
 Hospital Appointment System
 Module Title: Back-end Web Development
 Module Code: BSC30924
