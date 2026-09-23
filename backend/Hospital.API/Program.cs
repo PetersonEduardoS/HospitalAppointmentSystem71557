@@ -12,8 +12,9 @@ using System.Threading.Tasks;
 var builder = WebApplication.CreateBuilder(args);
 
 // Database
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=hospital.db";
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite("Data Source=hospital.db"));
+    options.UseSqlite(connectionString));
 
 // Identity
 builder.Services.AddIdentity<IdentityUser, IdentityRole>()
@@ -97,7 +98,13 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// 🧪 Seed: creates roles, admin, and fake patients
+// Apply pending EF Core migrations so a fresh environment (e.g. Docker) gets its schema automatically
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
+}
+
+// Seed: creates roles, admin, and fake patients
 await CreateRolesAsync(app.Services);
 await CreateAdminUserAsync(app.Services);
 await DbSeeder.SeedPatientsAsync(app.Services);
@@ -147,9 +154,20 @@ async Task CreateAdminUserAsync(IServiceProvider services)
 {
     using var scope = services.CreateScope();
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
-    var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("AdminSeed");
 
-    var adminEmail = "admin@hospital.com";
+    // Credentials come from configuration (appsettings.Development.json for the local demo,
+    // user-secrets or environment variables anywhere else). Nothing is hard-coded here.
+    var adminEmail = configuration["SeedAdmin:Email"];
+    var adminPassword = configuration["SeedAdmin:Password"];
+
+    if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminPassword))
+    {
+        logger.LogWarning("SeedAdmin:Email/SeedAdmin:Password not configured. Skipping admin seed.");
+        return;
+    }
+
     var existingUser = await userManager.FindByEmailAsync(adminEmail);
 
     if (existingUser == null)
@@ -161,28 +179,11 @@ async Task CreateAdminUserAsync(IServiceProvider services)
             EmailConfirmed = true
         };
 
-        var result = await userManager.CreateAsync(newAdmin, "Admin123!");
+        var result = await userManager.CreateAsync(newAdmin, adminPassword);
 
         if (result.Succeeded)
         {
             await userManager.AddToRoleAsync(newAdmin, "Admin");
-
-            // context.Users.Add(new Models.ApplicationUser
-            // {
-            //     FullName = "Administrador",
-            //     Role = "Admin",
-            //     UserName = adminEmail,
-            //     Email = adminEmail,
-            //     Id = newAdmin.Id
-            // });
-            // await context.SaveChangesAsync();
-
         }
-    }
-    else
-    {
-        // Reset the password if the admin already exists
-        var token = await userManager.GeneratePasswordResetTokenAsync(existingUser);
-        await userManager.ResetPasswordAsync(existingUser, token, "Admin123!");
     }
 }

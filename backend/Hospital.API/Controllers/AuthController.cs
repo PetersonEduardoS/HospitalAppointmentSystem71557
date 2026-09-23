@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
@@ -11,6 +12,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Hospital.API.Data;
 using Hospital.API.Services;
+using Microsoft.EntityFrameworkCore;
 
 
 
@@ -84,6 +86,7 @@ namespace Hospital.API.Controllers
             return Ok("Patient user created!");
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("register-admin")]
         public async Task<IActionResult> RegisterAdmin([FromBody] RegisterModel model)
         {
@@ -181,11 +184,16 @@ namespace Hospital.API.Controllers
 
                 var token = GenerateToken(authClaims);
 
+                var patient = await _context.Patients.FirstOrDefaultAsync(p => p.UserId == user.Id);
+                var doctor = await _context.Doctors.FirstOrDefaultAsync(d => d.UserId == user.Id);
+
                 return Ok(new
                 {
                     token = new JwtSecurityTokenHandler().WriteToken(token),
                     expiration = token.ValidTo,
-                    role = userRoles.FirstOrDefault()
+                    role = userRoles.FirstOrDefault(),
+                    patientId = patient?.Id,
+                    doctorId = doctor?.Id
                 });
             }
 
