@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import EditDoctorModal from '../components/EditDoctorModal';
 
@@ -17,6 +18,7 @@ const FindDoctors: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
 
     const { token, role } = useAuthStore();
+    const navigate = useNavigate();
 
     const fetchDoctors = async () => {
 
@@ -101,7 +103,10 @@ const FindDoctors: React.FC = () => {
                         <p>Specialty: {doc.specialty}</p>
                         <p>Email: {doc.email}</p>
                         <div className="mt-2 flex gap-2">
-                            <button className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700">
+                            <button
+                                onClick={() => navigate(`/book/${doc.id}`)}
+                                className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700"
+                            >
                                 Book
                             </button>
                             {role === 'Admin' && (

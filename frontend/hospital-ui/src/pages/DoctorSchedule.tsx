@@ -12,7 +12,9 @@ interface Appointment {
 
 const DoctorSchedule = () => {
     const [appointments, setAppointments] = useState<Appointment[]>([]);
-    const [prescriptionText, setPrescriptionText] = useState('');
+    const [medication, setMedication] = useState('');
+    const [dosage, setDosage] = useState('');
+    const [instructions, setInstructions] = useState('');
     const [selectedAppointmentId, setSelectedAppointmentId] = useState<number | null>(null);
     const [successMessage, setSuccessMessage] = useState('');
 
@@ -26,15 +28,19 @@ const DoctorSchedule = () => {
     };
 
     const submitPrescription = async () => {
-        if (!selectedAppointmentId || !prescriptionText.trim()) return;
+        if (!selectedAppointmentId || !medication.trim() || !dosage.trim() || !instructions.trim()) return;
 
         try {
             await api.post('/api/Prescriptions', {
                 appointmentId: selectedAppointmentId,
-                text: prescriptionText,
+                medication: medication,
+                dosage: dosage,
+                instructions: instructions,
             });
 
-            setPrescriptionText('');
+            setMedication('');
+            setDosage('');
+            setInstructions('');
             setSelectedAppointmentId(null);
             setSuccessMessage('Prescription added successfully!');
             setTimeout(() => setSuccessMessage(''), 3000);
@@ -84,11 +90,23 @@ const DoctorSchedule = () => {
 
                                     {selectedAppointmentId === appt.id && (
                                         <div className="mt-4">
+                                            <input
+                                                className="w-full p-2 border rounded mb-2"
+                                                placeholder="Medication (e.g. Amoxicillin 500mg)"
+                                                value={medication}
+                                                onChange={(e) => setMedication(e.target.value)}
+                                            />
+                                            <input
+                                                className="w-full p-2 border rounded mb-2"
+                                                placeholder="Dosage (e.g. 1 tablet every 8 hours)"
+                                                value={dosage}
+                                                onChange={(e) => setDosage(e.target.value)}
+                                            />
                                             <textarea
                                                 className="w-full p-2 border rounded mb-2"
-                                                placeholder="Write prescription..."
-                                                value={prescriptionText}
-                                                onChange={(e) => setPrescriptionText(e.target.value)}
+                                                placeholder="Instructions"
+                                                value={instructions}
+                                                onChange={(e) => setInstructions(e.target.value)}
                                             />
 
                                             <button

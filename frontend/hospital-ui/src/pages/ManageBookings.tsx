@@ -20,7 +20,7 @@ const ManageBookings: React.FC = () => {
     }, []);
 
     const fetchBookings = () => {
-        axios.get('https://localhost:5010/api/Appointments', {
+        axios.get('https://localhost:5010/api/Appointments/all', {
             headers: { Authorization: `Bearer ${token}` },
         })
             .then(res => setBookings(res.data))
