@@ -1,0 +1,5 @@
+bin/
+obj/
+*.db
+*.db.bak*
+.fuse_hidden*

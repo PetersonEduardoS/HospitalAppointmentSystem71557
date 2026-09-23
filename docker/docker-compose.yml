@@ -1,28 +1,4 @@
-version: '3.9'
-
 services:
-
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: sqlserver
-    environment:
-      - SA_PASSWORD=YourStrong!Pass123
-      - ACCEPT_EULA=Y
-    ports:
-      - "1433:1433"
-    volumes:
-      - sql_data:/var/opt/mssql
-    networks:
-      - hospital-network
-
-  rabbitmq:
-    image: rabbitmq:3-management
-    container_name: rabbitmq
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    networks:
-      - hospital-network
 
   backend:
     build:
@@ -33,16 +9,9 @@ services:
       - "5000:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=HospitalDb;User=sa;Password=YourStrong!Pass123;
-    depends_on:
-      - sqlserver
-      - rabbitmq
-    networks:
-      - hospital-network
+      - ConnectionStrings__DefaultConnection=Data Source=/data/hospital.db
+    volumes:
+      - hospital_data:/data
 
 volumes:
-  sql_data:
-
-networks:
-  hospital-network:
-    driver: bridge
+  hospital_data:
