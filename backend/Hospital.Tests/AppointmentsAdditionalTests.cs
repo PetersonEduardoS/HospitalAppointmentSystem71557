@@ -22,7 +22,7 @@ namespace Hospital.Tests
         {
             var store = new Mock<IUserStore<IdentityUser>>();
             var mockUserManager = new Mock<UserManager<IdentityUser>>(
-                store.Object, null, null, null, null, null, null, null, null
+                store.Object, null!, null!, null!, null!, null!, null!, null!, null!
             );
             var mockEmailService = new Mock<IEmailService>();
             return new AppointmentsController(context, mockUserManager.Object, mockEmailService.Object);

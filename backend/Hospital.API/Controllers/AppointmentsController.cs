@@ -207,15 +207,15 @@ namespace Hospital.API.Controllers
         public async Task<IActionResult> GetAllAppointments()
         {
             var appointments = await _context.Appointments
-                .Include(a => a.Doctor).ThenInclude(d => d.User)
-                .Include(a => a.Patient).ThenInclude(p => p.User)
+                .Include(a => a.Doctor).ThenInclude(d => d!.User)
+                .Include(a => a.Patient).ThenInclude(p => p!.User)
                 .ToListAsync();
 
             var result = appointments.Select(a => new
             {
                 a.Id,
-                DoctorName = a.Doctor.FullName,
-                PatientName = a.Patient.FullName,
+                DoctorName = a.Doctor?.FullName ?? string.Empty,
+                PatientName = a.Patient?.FullName ?? string.Empty,
                 a.Date,
                 a.Status
             });

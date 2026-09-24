@@ -77,8 +77,8 @@ namespace Hospital.API.Controllers
         {
             var prescriptions = await _context.Prescriptions
                 .Include(p => p.Appointment)
-                    .ThenInclude(a => a.Doctor)
-                .Where(p => p.Appointment.PatientId == patientId)
+                    .ThenInclude(a => a!.Doctor)
+                .Where(p => p.Appointment!.PatientId == patientId)
                 .Select(p => new
                 {
                     p.Id,
@@ -86,8 +86,8 @@ namespace Hospital.API.Controllers
                     p.Dosage,
                     p.Instructions,
                     p.DateIssued,
-                    Doctor = p.Appointment.Doctor.FullName,
-                    AppointmentDate = p.Appointment.Date
+                    Doctor = p.Appointment!.Doctor!.FullName,
+                    AppointmentDate = p.Appointment!.Date
                 })
                 .ToListAsync();
 
@@ -118,15 +118,15 @@ namespace Hospital.API.Controllers
 
             var patient = await _context.Patients
                 .Include(p => p.User)
-                .FirstOrDefaultAsync(p => p.User.Email == userEmail);
+                .FirstOrDefaultAsync(p => p.User!.Email == userEmail);
 
             if (patient == null)
                 return Unauthorized("Patient not found.");
 
             var prescriptions = await _context.Prescriptions
                 .Include(p => p.Appointment)
-                    .ThenInclude(a => a.Doctor)
-                .Where(p => p.Appointment.PatientId == patient.Id)
+                    .ThenInclude(a => a!.Doctor)
+                .Where(p => p.Appointment!.PatientId == patient.Id)
                 .Select(p => new
                 {
                     p.Id,
@@ -134,8 +134,8 @@ namespace Hospital.API.Controllers
                     p.Dosage,
                     p.Instructions,
                     p.DateIssued,
-                    Doctor = p.Appointment.Doctor.FullName,
-                    AppointmentDate = p.Appointment.Date
+                    Doctor = p.Appointment!.Doctor!.FullName,
+                    AppointmentDate = p.Appointment!.Date
                 })
                 .ToListAsync();
 

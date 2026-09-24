@@ -28,7 +28,7 @@ namespace Hospital.Tests
         {
             var store = new Mock<IUserStore<IdentityUser>>();
             var mockUserManager = new Mock<UserManager<IdentityUser>>(
-                store.Object, null, null, null, null, null, null, null, null
+                store.Object, null!, null!, null!, null!, null!, null!, null!, null!
             );
             return new PrescriptionsController(context, mockUserManager.Object);
         }

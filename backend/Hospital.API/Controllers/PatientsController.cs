@@ -29,7 +29,7 @@ namespace Hospital.API.Controllers
                 {
                     p.FullName,
                     Age = DateTime.Now.Year - p.DateOfBirth.Year,
-                    Email = p.User.Email
+                    Email = p.User!.Email
                 })
                 .ToListAsync();
 
